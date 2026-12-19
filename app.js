@@ -22,7 +22,7 @@ function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}repor
 function next(){state.n++;save();render();if(state.n===9)alarm()}
 function alarm(){try{let ctx=new AudioContext();[0,.25,.5].forEach((t,i)=>{let o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+t;o.frequency.value=i===1?710:530;g.gain.setValueAtTime(.045,s);g.gain.exponentialRampToValueAtTime(.001,s+.2);o.connect(g).connect(ctx.destination);o.start(s);o.stop(s+.22)});setTimeout(()=>ctx.close(),1000)}catch{}}
 const cube=i=>'<span class="cube c'+i+'" style="--c:'+colors[i]+'">'+codes[i]+'</span>'
-const chain=(i,label='')=>'<div class="track"><b>'+label+'</b><div class="chain">'+[...seq[i]].map(cube).join('')+'</div><small dir="ltr">התחלה &nbsp; ⟶ &nbsp; סיום</small></div>'
+const chain=(i,label='')=>'<div class="track"><b>'+label+'</b><div class="chain">'+[...seq[i]].map(cube).join('')+'</div><small dir="ltr"><bdi>התחלה</bdi> &nbsp; ⟶ &nbsp; <bdi>סיום</bdi></small></div>'
 const legend=()=>'<div class="legend">'+aa.map((x,i)=>'<span><i style="--c:'+colors[i]+'"></i>'+x+' · '+codes[i]+'</span>').join('')+'</div><small>הרצפים מקוצרים להמחשה בלבד. הצבעים מסמנים סוגים ואינם מייצגים מבנה כימי.</small>'
 const head=(t,p='')=>'<h2>'+t+'</h2><p>'+p+'</p>', feedback='<div id="feedback" role="status"></div>'
 function msg(x,ok=false){let f=$('#feedback');f.className=ok?'good':'bad';f.innerHTML=x;f.scrollIntoView({block:'nearest'})}
@@ -73,7 +73,7 @@ function animateModel(helix){
  function frame(t){
  if(!c.isConnected)return
  let f=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(1,(t-start)/3200),dots=[]
- ctx.clearRect(0,0,800,200)
+ ctx.clearRect(0,0,800,200);if(!helix){ctx.fillStyle='white';ctx.font='18px Rubik';ctx.textAlign='center';ctx.fillText('מקורי',200,21);ctx.fillText('שינוי',600,21)}
  if(helix){
  for(let j=0;j<3;j++)for(let i=0;i<160;i++){
  let a=2*Math.PI*(j/3+i/50)
@@ -81,7 +81,7 @@ function animateModel(helix){
  }else for(let j=0;j<2;j++){
  let prev
  for(let i=0;i<5;i++){
- let a=i*(j?1.24:1.6),x=200+j*400+(i-2)*72*(1-f)+f*(j?68*Math.sin(a):Math.min(i-2,1)*55),y=100+f*(j?62*Math.cos(a):[45,-20,45,-20,-67][i])
+ let a=i*(j?1.24:1.6),x=200+j*400+(i-2)*72*(1-f)+f*(j?68*Math.sin(a):Math.min(i-2,1)*55),y=109+f*(j?57*Math.cos(a):[45,-20,45,-20,-67][i])
  if(prev){ctx.strokeStyle='#b3c2eb';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(...prev);ctx.lineTo(x,y);ctx.stroke()}
  prev=[x,y];dots.push([x,y,Math.sin(a)*f,colors[seq[j?3:1][i]],24])}}
  for(let [x,y,z,col,r] of dots.sort((a,b)=>a[2]-b[2])){r+=z*2;let g=ctx.createRadialGradient(x-r*.3,y-r*.4,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.38,col);g.addColorStop(1,'#13213b');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
