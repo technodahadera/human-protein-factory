@@ -15,7 +15,7 @@ function connect(id,listen){
  if(listen)client.on('message',(name,data)=>{
  if(data.length>8||!/^([1-9]|[1-3]\d|40):([0-9]|1[0-5])$/.test(data.toString()))return
  const [team,n]=data.toString().split(':').map(Number);teams.set(team,{n,time:Date.now()});board()})
- else{report=()=>{if(client.connected&&state.team)client.publish(topic,state.team+':'+state.n)};setInterval(report,6000)}
+ else{report=()=>{if(client.connected&&state.team)client.publish(topic,state.team+':'+(state.max??state.n))};setInterval(report,6000)}
  }
  document.head.append(script)
 }
@@ -30,10 +30,10 @@ function startRoom(){
  connect(id,true);board();setInterval(board,7000)
 }
 function join(){
- state.team=Number($('#team').value);save();render();connect(room,false)
+ state.team=Number($('#team').value);save();showTeam();render();connect(room,false)
 }
 if(teacher){
- main.innerHTML='<section class="panel">'+head('עמדת המדריך','הכינו לכל קבוצה טאבלט, מגש, 4 קוביות מכל צבע כחול, צהוב, ירוק וסגול וקובייה אדומה אחת. שמרו אצלכם עוד שתי אדומות לכל קבוצה.')+'<p>בשלב האספקה בקשו מהתלמידים להסביר מה חסר, כמה ומדוע בחרו במקור המזון. רק אז מסרו את שתי הקוביות. אספו אותן בתום הפעילות ואפסו את הטאבלטים.</p><p class="hint">המעקב אופציונלי. מספר הקבוצה והשלב בלבד עוברים דרך שרת MQTT ציבורי של EMQX. אין להזין שמות. אם החיבור חסום, בדקו את ההתקדמות בטאבלטים עצמם.</p>'+(location.protocol==='file:'?'מעקב בין מכשירים זמין באתר המקוון בלבד.':btn('פתיחת חדר והצגת QR','startRoom()'))+'</section>'
+ main.innerHTML='<section class="panel">'+head('עמדת המדריך','הכינו לכל קבוצה טאבלט, מגש, 4 קוביות מכל צבע כחול, צהוב, ירוק וסגול וקובייה אדומה אחת. שמרו אצלכם עוד שתי אדומות לכל קבוצה.')+'<p>במהלך משימת ייצור החלבונים, בטרם מסירת הקוביות החסרות, בקשו מהתלמידים להסביר מה חסר, כמה ומדוע בחרו במקור המזון. רק אז מסרו את שתי הקוביות. אספו אותן בתום הפעילות ואפסו את הטאבלטים.</p><p class="hint">המעקב אופציונלי. מספר הקבוצה והשלב בלבד עוברים דרך שרת MQTT ציבורי של EMQX. אין להזין שמות. אם החיבור חסום, בדקו את ההתקדמות בטאבלטים עצמם.</p>'+(location.protocol==='file:'?'מעקב בין מכשירים זמין באתר המקוון בלבד.':btn('פתיחת חדר והצגת QR','startRoom()'))+'</section>'
 }else if(room&&!state.team){
  main.innerHTML='<section class="panel"><h2>הצטרפות לכיתה</h2><p>בחרו את המספר שקיבלתם מהמדריך. רק מספר הקבוצה ושלב ההתקדמות יועברו דרך שרת ציבורי.</p><label>קבוצה <select id="team">'+Array.from({length:40},(_,i)=>'<option>'+(i+1)+'</option>').join('')+'</select></label> '+btn('הצטרפות','join()')+' <a href="./">עבודה עצמאית</a></section>'
 }else{render();if(room)connect(room,false)}
