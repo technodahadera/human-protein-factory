@@ -10,41 +10,64 @@ const foods=['לחמנייה מחיטה מלאה','אורז לבן מבושל','
 const room=/^#[a-f0-9]{24}$/.test(location.hash)?location.hash.slice(1):'', key='factory2-'+room,teacher=location.search==='?teacher'
 let state={n:0},report=()=>{}
 try{state=JSON.parse(localStorage.getItem(key))||state}catch{}
+if(state.max==null)state.max=state.n||0
+if(!state.ok)state.ok={}
+const dbHint='לרשותכם מאגר המידע הרפואי — תוכלו להיכנס אליו בכל שלב לבדוק את המידע'
+const dbBtn=()=>btn('פתיחת מאגר המידע הרפואי','guide()','ghost')
+function showTeam(){let el=$('#teamBadge');if(!el)return;if(!teacher&&state.team){el.hidden=false;el.textContent='צוות '+state.team}else el.hidden=true}
+function solved(n=state.n){return !!(state.ok&&state.ok[n])||(n<(state.max||0)&&[2,4,5,8,9,11].includes(n))}
 const btn=(label,action='next()',cls='')=>'<button class="btn '+cls+'" onclick="'+action+'">'+label+'</button>'
 function modal(html){dialog.innerHTML='<div class="row between"><strong>מפעל החלבונים האנושי</strong>'+btn('סגירה ×','dialog.close()','ghost')+'</div><hr>'+html;dialog.showModal()}
 function icon(i){
-const art=['<path d="M8 20Q22 4 36 20T64 20M8 30Q22 14 36 30T64 30M8 40Q22 24 36 40T64 40" transform="translate(0 6)"/>','<path d="M52 18A24 24 0 1 0 58 46L35 35Z" fill="#bbb5ff"/><circle cx="56" cy="31" r="6" fill="#ffc95a"/>','<path d="M16 13L36 37L56 13M36 37V60M8 20L20 34M64 20L52 34"/>','<ellipse cx="36" cy="36" rx="26" ry="17" stroke="#c73a56" fill="#ff8a81"/><ellipse cx="36" cy="36" rx="11" ry="5" stroke="#c73a56"/>','<path d="M36 6L62 20V51L36 65L10 51V20ZM10 20L36 35L62 20M36 35V65"/>','<path d="M12 48L28 31L44 42L60 18"/>'+[[12,48],[28,31],[44,42],[60,18]].map(([x,y],j)=>'<circle cx="'+x+'" cy="'+y+'" r="8" fill="'+colors[j]+'" stroke="white" stroke-width="2"/>').join(''),'<path d="M15 35L29 50L58 18"/><circle cx="36" cy="36" r="32" stroke-width="3"/>']
+const art=['<path d="M8 20Q22 4 36 20T64 20M8 30Q22 14 36 30T64 30M8 40Q22 24 36 40T64 40" transform="translate(0 6)"/>','<path d="M52 18A24 24 0 1 0 58 46L35 35Z" fill="#bbb5ff"/><circle cx="56" cy="31" r="6" fill="#ffc95a"/>','<path d="M16 13L36 37L56 13M36 37V60M8 20L20 34M64 20L52 34"/>','<ellipse cx="36" cy="36" rx="26" ry="17" stroke="#c73a56" fill="#ff8a81"/><ellipse cx="36" cy="36" rx="11" ry="5" stroke="#c73a56"/>','<path d="M36 6L62 20V51L36 65L10 51V20ZM10 20L36 35L62 20M36 35V65"/>','<path d="M12 48L28 31L44 42L60 18"/>'+[[12,48],[28,31],[44,42],[60,18]].map(([x,y],j)=>'<circle cx="'+x+'" cy="'+y+'" r="8" fill="'+colors[j]+'" stroke="white" stroke-width="2"/>').join(''),'<path d="M15 35L29 50L58 18"/><circle cx="36" cy="36" r="32" stroke-width="3"/>','<path d="M18 14h36v44H18zM18 24h36M28 14V8h16v6"/><path d="M36 34v16M28 42h16"/>']
 return '<svg aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#5547bc" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">'+art[i]+'</svg>'}
 function guide(){modal('<h2>מאגר המידע הרפואי</h2>'+info.map((x,i)=>'<div class="entry">'+icon(i)+'<div><h3>'+proteins[i]+'</h3>'+x+'</div></div>').join('')+btn('חזרה למשימה','dialog.close()'))}
 function resetAsk(){modal('<h2>להתחיל מחדש בטאבלט הזה?</h2><p>ההתקדמות של הקבוצה במכשיר הזה תימחק.</p>'+btn('כן, לאפס','reset()')+' '+btn('ביטול','dialog.close()','ghost'))}
-function reset(){dialog.close();state={n:0};save();location.href=location.pathname}
+function reset(){dialog.close();state={n:0,max:0,ok:{}};save();location.href=location.pathname}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}report()}
-function next(){state.n++;save();render();if(state.n===9)alarm()}
+function next(){let first=state.n===(state.max||0);state.n++;state.max=Math.max(state.max||0,state.n);save();render();if(first&&state.n===9)alarm()}
+function go(n){if(n<0||n>(state.max||0)||n>=screens.length)return;state.n=n;save();render()}
+function back(){go(state.n-1)}
+function forward(){go(state.n+1)}
+function pager(){return '<div class="pager"><button class="btn ghost" onclick="back()" '+(state.n<=0?'disabled':'')+'>→ &nbsp; חזרה</button><button class="btn ghost" onclick="forward()" '+(state.n>=(state.max||0)?'disabled':'')+'>המשך &nbsp; ←</button></div>'}
 function alarm(){try{let ctx=new AudioContext();[0,.25,.5].forEach((t,i)=>{let o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+t;o.frequency.value=i===1?710:530;g.gain.setValueAtTime(.045,s);g.gain.exponentialRampToValueAtTime(.001,s+.2);o.connect(g).connect(ctx.destination);o.start(s);o.stop(s+.22)});setTimeout(()=>ctx.close(),1000)}catch{}}
 const cube=i=>'<span class="cube c'+i+'" style="--c:'+colors[i]+'">'+codes[i]+'</span>'
 const chain=(i,label='')=>'<div class="track"><b>'+label+'</b><div class="chain">'+[...seq[i]].map(cube).join('')+'</div><small dir="ltr"><bdi>התחלה</bdi> &nbsp; ⟶ &nbsp; <bdi>סיום</bdi></small></div>'
 const legend=()=>'<div class="legend">'+aa.map((x,i)=>'<span><i style="--c:'+colors[i]+'"></i>'+x+' · '+codes[i]+'</span>').join('')+'</div><small>הרצפים מקוצרים להמחשה בלבד. הצבעים מסמנים סוגים ואינם מייצגים מבנה כימי.</small>'
 const head=(t,p='')=>'<h2>'+t+'</h2><p>'+p+'</p>', feedback='<div id="feedback" role="status"></div>'
-function msg(x,ok=false){let f=$('#feedback');f.className=ok?'good':'bad';f.innerHTML=x;f.scrollIntoView({block:'nearest'})}
+function msg(x,ok=false){let f=$('#feedback');if(!f)return;f.className=ok?'good':'bad';f.innerHTML=x;f.scrollIntoView({block:'nearest'})}
+function wrong(x){msg(x+' '+dbHint+'<div>'+dbBtn()+'</div>')}
 let question
 function quiz(title,options,correct,hint,answer,cta){
  question={correct,hint,answer,cta}
  return '<h3>'+title+'</h3><div class="choices">'+options.map((o,i)=>btn(o,'pick('+i+',this)')).join('')+'</div>'+feedback}
-function pick(i,b){
- if(i!==question.correct)return msg(question.hint+' נסו שוב.')
- b.classList.add('right');document.querySelectorAll('.choices button').forEach(x=>x.disabled=true)
- let anim=[4,8].includes(state.n)
+function succeed(anim){
+ document.querySelectorAll('.choices button').forEach((x,i)=>{x.disabled=true;if(i===question.correct)x.classList.add('right')})
  msg('<b>נכון!</b> '+question.answer+(anim?'<canvas width="800" height="200" aria-label="הדמיה סכמטית"></canvas>':'')+'<div>'+btn(question.cta)+'</div>',true)
  if(anim)animateModel(state.n===4)
 }
+function pick(i,b){
+ if(solved())return
+ if(i!==question.correct){b.classList.add('tried');return wrong(question.hint+' נסו שוב.')}
+ state.ok[state.n]=1;save()
+ succeed([4,8].includes(state.n))
+}
+function restore(){
+ if(question&&solved())succeed(false)
+ if(state.n===11&&solved()){
+  if($('#acid')){$('#acid').value='4';$('#qty').value='2'}
+  msg('זיהיתם נכון! חסרות שתי יחידות ליזין. תשע מתוך 20 חומצות האמינו הנפוצות הן חיוניות. הגוף אינו יכול לייצר אותן בכמות הנדרשת ולכן צריך לקבל אותן מהמזון. ליזין היא אחת מהן. המחסור כאן נוצר לצורך המשחק בלבד.<p></p>'+btn('למרכז אספקת חומרי הגלם'),true)
+ }
+}
 function scenario(i){let [t,p,order,h,a,alt]=cases[i];return '<section class="split"><div>'+head(t,p)+quiz('איזה חלבון נדרש בתהליך?', [...order].map(j=>proteins[j]),order.indexOf(i),h,a,'להוראות הייצור')+'</div><div role="img" aria-label="'+alt+'" class="photo" style="background-position:'+['0 0','100% 0','0 100%'][i]+'"></div></section>'}
 function build(i,cta,extra=''){return head('הוראת ייצור · '+proteins[i],'הרכיבו את השרשרת משמאל לימין. השתמשו רק בקוביות הפנויות והשאירו את המודלים הקודמים בנויים על המגש.')+chain(i)+legend()+'<div class="row">'+cta+extra+'</div>'+feedback}
-function intro(){return '<section class="hero"><div class="hero-copy"><p class="eyebrow">המעבדה לתזונה קלינית &nbsp; / &nbsp; פעילות 02</p><h1>מפעל החלבונים האנושי</h1><p>מה הגוף עושה עם החלבונים שאכלנו? צפו בסרטון והצטרפו לצוות הייצור.</p>'+btn('כניסה למפעל החלבונים &nbsp; ←')+'</div><video controls playsinline preload="metadata" poster="cover.webp" src="intro.mp4" aria-label="סרטון פתיחה"></video></section><h3>לפני שמתחילים</h3><div class="trio">'+[['מתארגנים בקבוצות','3–4 תלמידים וטאבלט אחד לקבוצה'],['מכינים את הציוד','מגש וקופסה עם 17 קוביות מתחברות'],['מייצרים שלושה חלבונים','לרשותכם כ־12–14 דקות']].map(([t,p],i)=>'<article class="panel">'+icon([5,4,6][i])+'<h3>'+t+'</h3><p>'+p+'</p></article>').join('')+'</div>'}
+function intro(){return '<section class="hero"><div class="hero-copy"><p class="eyebrow">המעבדה לתזונה קלינית &nbsp; / &nbsp; פעילות 02</p><h1>מפעל החלבונים האנושי</h1><p>מה הגוף עושה עם החלבונים שאכלנו? צפו בסרטון והצטרפו לצוות הייצור.</p>'+btn('כניסה למפעל החלבונים &nbsp; ←')+'</div><video controls playsinline preload="metadata" poster="cover.webp" src="intro.mp4" aria-label="סרטון פתיחה"></video></section><h3>לפני שמתחילים</h3><div class="trio quad">'+[['מתארגנים בקבוצות','3–4 תלמידים וטאבלט אחד לקבוצה'],['מכינים את הציוד','מגש וקופסה עם 17 קוביות מתחברות'],['מייצרים שלושה חלבונים','לרשותכם כ־12–14 דקות']].map(([t,p],i)=>'<article class="panel">'+icon([5,4,6][i])+'<h3>'+t+'</h3><p>'+p+'</p></article>').join('')+'<article class="panel open-guide" onclick="guide()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();guide()}">'+icon(7)+'<h3>מאגר מידע רפואי</h3><p>לרשותכם מאגר מידע רפואי, שאליו תוכלו להיכנס בכל שלב במהלך הפעילות</p></article></div>'}
 
 function diagnose(){
- if($('#acid').value!=='4'||$('#qty').value!=='2')return msg('השוו כל סוג ברצף לקוביות הפנויות ולמה שכבר חיברתם בניסיון הזה. ספרו שוב כמה יחידות חסרות.')
+ if($('#acid').value!=='4'||$('#qty').value!=='2')return wrong('השוו כל סוג ברצף לקוביות הפנויות ולמה שכבר חיברתם בניסיון הזה. ספרו שוב כמה יחידות חסרות.')
+ state.ok[11]=1;save()
  msg('זיהיתם נכון! חסרות שתי יחידות ליזין. תשע מתוך 20 חומצות האמינו הנפוצות הן חיוניות. הגוף אינו יכול לייצר אותן בכמות הנדרשת ולכן צריך לקבל אותן מהמזון. ליזין היא אחת מהן. המחסור כאן נוצר לצורך המשחק בלבד.<p></p>'+btn('למרכז אספקת חומרי הגלם'),true)}
-function food(i){if(mg[i]<60)return msg('בכל גרם חלבון במזון שבחרתם יש פחות מ־60 מ״ג ליזין. השוו שוב את הנתונים.');state.food=i;next()}
+function food(i){if(mg[i]<60){document.querySelectorAll('.food').forEach((x,j)=>x.classList.toggle('tried',j===i));return wrong('בכל גרם חלבון במזון שבחרתם יש פחות מ־60 מ״ג ליזין. השוו שוב את הנתונים.')}state.food=i;next()}
 function checkAgain(){msg('בדקו ששני המודלים הקודמים נשארו בנויים, שהשתמשתם רק בקוביות הפנויות ושהרצף תואם בכל ששת המקומות.')}
 const screens=[
 intro,
@@ -64,10 +87,13 @@ intro,
 ()=>build(2,btn('השלמנו את ייצור החלבון')),
 ()=>head('השלמתם את שלוש משימות הייצור!','השוו בין המודלים שעל המגש לבין הרצפים המקוצרים.')+'<div class="trio mini">'+['תיקון רקמות והחלמת פצעים','פירוק רכיבי מזון','השתתפות בתגובה החיסונית'].map((x,i)=>'<div><h3>'+proteins[i]+'</h3>'+x+chain(i)+'</div>').join('')+'</div><h3>מה למדנו?</h3><p>סדר חומצות האמינו משפיע על קיפול החלבון. המבנה התלת־ממדי חשוב לתפקודו. חומצות אמינו חיוניות חייבות להגיע מהמזון.</p><div class="hint"><b>לדיון עם המדריך</b><br>מדוע חשוב לשלב מקורות חלבון מגוונים בתפריט, במיוחד בזמן גדילה, החלמה ותיקון רקמות? איך תיישמו זאת בתפריט למטופל שהכרנו?</div>'+btn('הכנת העמדה לקבוצה הבאה','resetAsk()','ghost')]
 function render(){
+ question=null
  const n=state.n,k=[1,2,5,9,15].filter(v=>v<=n).length-1
- main.innerHTML=n?'<div class="steps">'+['מלאי','משימה 1','משימה 2','משימה 3','סיכום'].map((x,i)=>'<span class="'+(i<k?'done':i===k?'on':'')+'">'+(i<k?'✓ ':'')+x+'</span>').join('')+'</div><section class="panel">'+screens[n]()+'</section>':intro()
+ main.innerHTML=pager()+(n?'<div class="steps">'+['מלאי','משימה 1','משימה 2','משימה 3','סיכום'].map((x,i)=>'<span class="'+(i<k?'done':i===k?'on':'')+'">'+(i<k?'✓ ':'')+x+'</span>').join('')+'</div><section class="panel">'+screens[n]()+'</section>':intro())
+ restore();showTeam()
  main.focus({preventScroll:true});scrollTo(0,0)
 }
+showTeam()
 function animateModel(helix){
  let c=$('canvas'),ctx=c.getContext('2d'),start=performance.now()
  function frame(t){
